@@ -23,6 +23,14 @@ export async function POST(request: NextRequest) {
     reportRateMap.set(ip, recent);
 
     const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    if (!user) {
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+    }
+
     const body = await request.json();
     const { cityName, country = "", lat, lon, payload } = body as {
       cityName: string;
@@ -39,13 +47,23 @@ export async function POST(request: NextRequest) {
       );
     }
 
+    const parsedLat = Number(lat);
+    const parsedLon = Number(lon);
+    if (!Number.isFinite(parsedLat) || !Number.isFinite(parsedLon)) {
+      return NextResponse.json(
+        { error: "Invalid coordinates" },
+        { status: 400 }
+      );
+    }
+
     // Coarse city-level coordinates (2 decimals ~ 1.1 km) to strip any precise reporter location
-    const coarseLat = Number(Number(lat).toFixed(2));
-    const coarseLon = Number(Number(lon).toFixed(2));
+    const coarseLat = Number(parsedLat.toFixed(2));
+    const coarseLon = Number(parsedLon.toFixed(2));
 
     const { data, error } = await supabase
       .from("public_reports")
       .insert({
+        user_id: user.id,
         city_name: cityName,
         country,
         lat: coarseLat,

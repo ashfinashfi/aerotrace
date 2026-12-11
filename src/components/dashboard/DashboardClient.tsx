@@ -270,6 +270,8 @@ export function DashboardClient({
     }
     if (!primaryData || sharingReport) return;
     setSharingReport(true);
+    setShareUrl(null);
+    setTelemetryError(null);
     try {
       const res = await fetch("/api/report", {
         method: "POST",
@@ -293,10 +295,23 @@ export function DashboardClient({
         router.push("/login?redirect=/dashboard");
         return;
       }
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.url) {
         setShareUrl(data.url);
+        if (typeof window !== "undefined" && navigator.clipboard) {
+          navigator.clipboard
+            .writeText(`${window.location.origin}${data.url}`)
+            .catch(() => {});
+        }
+      } else {
+        setTelemetryError(
+          data?.error ?? `Failed to create shareable report (HTTP ${res.status}).`
+        );
       }
+    } catch (err) {
+      setTelemetryError(
+        err instanceof Error ? err.message : "Failed to create shareable report."
+      );
     } finally {
       setSharingReport(false);
     }
@@ -618,14 +633,29 @@ export function DashboardClient({
 
               {shareUrl && (
                 <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-emerald-200">
-                  <span>Incident report ready to share or print as PDF.</span>
-                  <Link
-                    href={shareUrl}
-                    target="_blank"
-                    className="font-mono underline text-emerald-100 hover:text-white"
-                  >
-                    Open {shareUrl} ↗
-                  </Link>
+                  <span>Incident report created and link copied to clipboard (ready to share or print as PDF).</span>
+                  <div className="flex items-center gap-3">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (typeof window !== "undefined" && navigator.clipboard) {
+                          navigator.clipboard
+                            .writeText(`${window.location.origin}${shareUrl}`)
+                            .catch(() => {});
+                        }
+                      }}
+                      className="font-mono underline text-emerald-200 hover:text-white cursor-pointer"
+                    >
+                      Copy Link
+                    </button>
+                    <Link
+                      href={shareUrl}
+                      target="_blank"
+                      className="font-mono underline text-emerald-100 hover:text-white"
+                    >
+                      Open {shareUrl} ↗
+                    </Link>
+                  </div>
                 </div>
               )}
 
