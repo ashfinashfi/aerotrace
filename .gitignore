@@ -1,0 +1,28 @@
+# 3-Layer Agent Workspace
+.tmp/
+.env
+.env.local
+.env.*.local
+credentials.json
+token.json
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+
+# Node / Next.js
+node_modules/
+.next/
+out/
+dist/
+npm-debug.log*
+
+# Vercel & TypeScript
+.vercel
+*.tsbuildinfo
+next-env.d.ts
+
+.vercel
+.env*
